@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>META ADS — ROAS, ROI & Punto de Equilibrio</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Syne+Mono&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#05050a;--s1:#0d0d16;--s2:#13131f;--border:#1e1e2e;
+  --roas:#ff6b35;--roi:#00d4aa;--pe:#a78bfa;
+  --text:#f0f0ff;--muted:#5a5a7a;--green:#22c55e;--red:#ef4444;--yellow:#f59e0b;
+}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:40px 20px 100px;overflow-x:hidden;}
+.bg-glow{position:fixed;border-radius:50%;pointer-events:none;z-index:0;}
+.g1{width:700px;height:700px;background:radial-gradient(circle,rgba(255,107,53,0.05) 0%,transparent 70%);top:-150px;left:-150px;}
+.g2{width:700px;height:700px;background:radial-gradient(circle,rgba(0,212,170,0.05) 0%,transparent 70%);bottom:-150px;right:-150px;}
+.g3{width:500px;height:500px;background:radial-gradient(circle,rgba(167,139,250,0.04) 0%,transparent 70%);top:40%;left:50%;transform:translate(-50%,-50%);}
+.wrap{position:relative;z-index:1;width:100%;max-width:840px;display:flex;flex-direction:column;align-items:center;}
+
+/* HEADER */
+.header{text-align:center;margin-bottom:52px;animation:fadeDown 0.7s ease both;}
+.tag{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:100px;padding:6px 18px;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:20px;font-family:'Syne Mono',monospace;}
+.tag-dot{width:6px;height:6px;border-radius:50%;background:var(--roas);box-shadow:0 0 8px var(--roas);}
+h1{font-family:'Syne',sans-serif;font-size:clamp(30px,7vw,70px);font-weight:800;line-height:1;letter-spacing:-2px;}
+.h-roas{color:var(--roas)}.h-sep{color:var(--muted);margin:0 5px;font-size:0.65em}.h-roi{color:var(--roi)}.h-pe{color:var(--pe)}
+.subtitle{margin-top:14px;color:var(--muted);font-size:14px;font-weight:300;}
+
+/* 3 SELECTOR CARDS */
+.selector{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;}
+@media(max-width:640px){.selector{grid-template-columns:1fr;}}
+.sel-card{border-radius:20px;border:2px solid var(--border);background:var(--s1);padding:30px 18px;cursor:pointer;transition:all 0.35s cubic-bezier(0.34,1.4,0.64,1);position:relative;overflow:hidden;text-align:center;user-select:none;animation:fadeUp 0.5s ease both;}
+.sel-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity 0.3s;}
+.sc-r::before{background:radial-gradient(ellipse at 50% 0%,rgba(255,107,53,0.15) 0%,transparent 70%);}
+.sc-o::before{background:radial-gradient(ellipse at 50% 0%,rgba(0,212,170,0.15) 0%,transparent 70%);}
+.sc-p::before{background:radial-gradient(ellipse at 50% 0%,rgba(167,139,250,0.15) 0%,transparent 70%);}
+.sel-card:hover{transform:translateY(-6px);}
+.sel-card:hover::before{opacity:1;}
+.sc-r:hover{border-color:rgba(255,107,53,0.5);box-shadow:0 20px 60px rgba(255,107,53,0.18);}
+.sc-o:hover{border-color:rgba(0,212,170,0.5);box-shadow:0 20px 60px rgba(0,212,170,0.18);}
+.sc-p:hover{border-color:rgba(167,139,250,0.5);box-shadow:0 20px 60px rgba(167,139,250,0.18);}
+.sel-card.active.sc-r{border-color:var(--roas);box-shadow:0 0 50px rgba(255,107,53,0.22);}
+.sel-card.active.sc-o{border-color:var(--roi);box-shadow:0 0 50px rgba(0,212,170,0.22);}
+.sel-card.active.sc-p{border-color:var(--pe);box-shadow:0 0 50px rgba(167,139,250,0.22);}
+.sel-icon{font-size:40px;margin-bottom:14px;display:block;transition:transform 0.3s;}
+.sel-card:hover .sel-icon{transform:scale(1.18) rotate(-5deg);}
+.sel-name{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;margin-bottom:6px;}
+.sc-r .sel-name{color:var(--roas)}.sc-o .sel-name{color:var(--roi)}.sc-p .sel-name{color:var(--pe)}
+.sel-desc{font-size:12px;color:var(--muted);line-height:1.5;}
+.sel-arrow{margin-top:14px;font-size:10px;font-family:'Syne Mono',monospace;letter-spacing:2px;opacity:0;transform:translateY(4px);transition:all 0.3s;}
+.sc-r .sel-arrow{color:var(--roas)}.sc-o .sel-arrow{color:var(--roi)}.sc-p .sel-arrow{color:var(--pe)}
+.sel-card:hover .sel-arrow{opacity:1;transform:translateY(0);}
+.sc-r{animation-delay:0.05s}.sc-o{animation-delay:0.15s}.sc-p{animation-delay:0.25s}
+
+/* PANEL */
+.panel{width:100%;max-width:840px;margin-top:14px;overflow:hidden;max-height:0;transition:max-height 0.65s cubic-bezier(0.4,0,0.2,1),opacity 0.4s ease;opacity:0;}
+.panel.open{max-height:2000px;opacity:1;}
+.panel-inner{background:var(--s1);border:2px solid var(--border);border-radius:20px;padding:32px;}
+.pi-r{border-color:rgba(255,107,53,0.2)}.pi-o{border-color:rgba(0,212,170,0.2)}.pi-p{border-color:rgba(167,139,250,0.2)}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;}
+.panel-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px;}
+.pi-r .panel-title{color:var(--roas)}.pi-o .panel-title{color:var(--roi)}.pi-p .panel-title{color:var(--pe)}
+.close-btn{background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--muted);width:30px;height:30px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all 0.2s;}
+.close-btn:hover{color:var(--text);border-color:var(--muted);}
+
+/* OPT BADGE */
+.opt{background:rgba(90,90,122,0.18);border:1px solid rgba(90,90,122,0.3);border-radius:4px;font-size:8px;letter-spacing:1.5px;color:var(--muted);padding:2px 6px;text-transform:uppercase;font-family:'Syne Mono',monospace;}
+
+/* FIELDS */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+@media(max-width:500px){.fg{grid-template-columns:1fr;}}
+.fi{display:flex;flex-direction:column;gap:6px;}
+.fi.full{grid-column:1/-1;}
+.sep{font-size:10px;letter-spacing:2px;color:var(--muted);font-family:'Syne Mono',monospace;text-transform:uppercase;padding:6px 0 4px;border-top:1px solid var(--border);grid-column:1/-1;}
+label{font-size:10px;color:var(--muted);font-weight:500;letter-spacing:1.5px;text-transform:uppercase;font-family:'Syne Mono',monospace;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.tip{display:inline-block;background:var(--s2);border:1px solid var(--border);border-radius:50%;width:14px;height:14px;font-size:8px;text-align:center;line-height:14px;color:var(--muted);cursor:help;position:relative;flex-shrink:0;}
+.tip:hover::after{content:attr(data-t);position:absolute;left:18px;top:-2px;background:#1a1a28;border:1px solid var(--border);color:var(--text);font-size:11px;font-family:'Outfit',sans-serif;font-weight:400;letter-spacing:0;text-transform:none;padding:6px 12px;border-radius:8px;white-space:nowrap;z-index:20;}
+.iw{position:relative;}
+.ip{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-family:'Syne Mono',monospace;font-size:13px;color:var(--muted);pointer-events:none;}
+input[type=number]{width:100%;background:var(--s2);border:1.5px solid var(--border);border-radius:12px;padding:13px 14px 13px 32px;color:var(--text);font-family:'Syne Mono',monospace;font-size:15px;outline:none;transition:border-color 0.2s,box-shadow 0.2s;-moz-appearance:textfield;}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;}
+input::placeholder{color:#252535;}
+.pi-r input:focus{border-color:var(--roas);box-shadow:0 0 0 3px rgba(255,107,53,0.12);}
+.pi-o input:focus{border-color:var(--roi);box-shadow:0 0 0 3px rgba(0,212,170,0.12);}
+.pi-p input:focus{border-color:var(--pe);box-shadow:0 0 0 3px rgba(167,139,250,0.12);}
+
+/* BTN */
+.cbtn{width:100%;padding:15px;border:none;border-radius:12px;font-family:'Syne',sans-serif;font-size:17px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+.br{background:var(--roas);color:#fff;}.br:hover{box-shadow:0 10px 35px rgba(255,107,53,0.4);transform:translateY(-2px);}
+.bo{background:var(--roi);color:#05050a;}.bo:hover{box-shadow:0 10px 35px rgba(0,212,170,0.4);transform:translateY(-2px);}
+.bp{background:var(--pe);color:#05050a;}.bp:hover{box-shadow:0 10px 35px rgba(167,139,250,0.4);transform:translateY(-2px);}
+.cbtn:active{transform:translateY(0);}
+
+.div{height:1px;background:var(--border);margin:24px 0;}
+.rb{display:none;flex-direction:column;gap:16px;}.rb.show{display:flex;}
+
+/* STATUS */
+.sp{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:14px;animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;}
+.si{font-size:26px;}.st{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;}.ss{font-size:12px;opacity:0.75;margin-top:2px;}
+
+/* METRICS */
+.mr{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+@media(max-width:480px){.mr{grid-template-columns:1fr 1fr;}}
+.mc{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:16px 14px;text-align:center;animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;}
+.mc.big{grid-column:span 3;display:flex;align-items:center;justify-content:center;gap:20px;padding:20px;}
+@media(max-width:480px){.mc.big{grid-column:span 2;flex-direction:column;gap:10px;}}
+.ml{font-family:'Syne Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:8px;}
+.mv{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;line-height:1;}
+.ms{font-size:11px;color:var(--muted);margin-top:4px;}
+
+/* PE BAR */
+.pebw{background:var(--s2);border:1px solid var(--border);border-radius:14px;padding:20px;animation:popIn 0.5s ease both;animation-delay:0.1s;}
+.pebt{font-family:'Syne Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:14px;}
+
+.reco{background:var(--s2);border:1px solid var(--border);border-radius:14px;padding:18px 20px;font-size:13px;line-height:1.6;display:flex;gap:12px;align-items:flex-start;animation:popIn 0.5s ease both;animation-delay:0.2s;}
+.ri{font-size:20px;flex-shrink:0;margin-top:1px;}
+.rl{text-align:center;font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px;transition:color 0.2s;}
+.rl:hover{color:var(--text);}
+.gc{display:flex;flex-direction:column;align-items:center;}
+
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(0.88)}to{opacity:1;transform:scale(1)}}
+</style>
+</head>
+<body>
+<div class="bg-glow g1"></div>
+<div class="bg-glow g2"></div>
+<div class="bg-glow g3"></div>
+<div class="wrap">
+
+  <div class="header">
+    <div class="tag"><span class="tag-dot"></span>META ADS ANALYZER</div>
+    <h1><span class="h-roas">ROAS</span><span class="h-sep">/</span><span class="h-roi">ROI</span><span class="h-sep">/</span><span class="h-pe">P.EQUILIBRIO</span></h1>
+    <p class="subtitle">Presiona la métrica que quieres calcular — se abre su formulario</p>
+  </div>
+
+  <!-- SELECTOR -->
+  <div class="selector">
+    <div class="sel-card sc-r" onclick="openPanel('r')" id="selR">
+      <span class="sel-icon">📈</span>
+      <div class="sel-name">ROAS</div>
+      <div class="sel-desc">¿Cuánto ganas por cada dólar invertido en Meta Ads?</div>
+      <div class="sel-arrow">CALCULAR →</div>
+    </div>
+    <div class="sel-card sc-o" onclick="openPanel('o')" id="selO">
+      <span class="sel-icon">💰</span>
+      <div class="sel-name">ROI</div>
+      <div class="sel-desc">Rentabilidad real incluyendo todos los costos de tu negocio</div>
+      <div class="sel-arrow">CALCULAR →</div>
+    </div>
+    <div class="sel-card sc-p" onclick="openPanel('p')" id="selP">
+      <span class="sel-icon">⚖️</span>
+      <div class="sel-name">P. EQUILIBRIO</div>
+      <div class="sel-desc">¿Cuántas ventas necesitas para no perder ni ganar?</div>
+      <div class="sel-arrow">CALCULAR →</div>
+    </div>
+  </div>
+
+  <!-- PANEL ROAS -->
+  <div class="panel" id="panelR">
+    <div class="panel-inner pi-r">
+      <div class="panel-header">
+        <div class="panel-title">📈 Calcular ROAS</div>
+        <button class="close-btn" onclick="closePanel('r')">✕</button>
+      </div>
+      <div class="fg">
+        <div class="fi">
+          <label>Gasto en Anuncios <span class="tip" data-t="Total invertido en Meta Ads en el período">?</span></label>
+          <div class="iw"><span class="ip">$</span><input type="number" id="r_spend" placeholder="Ej: 500.00" step="0.01" min="0"></div>
+        </div>
+        <div class="fi">
+          <label>Ingresos Generados <span class="tip" data-t="Ventas directas que vinieron de tus anuncios">?</span></label>
+          <div class="iw"><span class="ip">$</span><input type="number" id="r_rev" placeholder="Ej: 2000.00" step="0.01" min="0"></div>
+        </div>
+        <div class="fi">
+          <label>Conversiones / Ventas <span class="tip" data-t="Número de compras completadas">?</span></label>
+          <div class="iw"><span class="ip">#</span><input type="number" id="r_conv" placeholder="Ej: 20" min="0"></div>
+        </div>
+        <div class="fi">
+          <label>Clics en el Anuncio <span class="tip" data-t="Columna 'Clics en el enlace' en Ads Manager">?</span></label>
+          <div class="iw"><span class="ip">#</span><input type="number" id="r_clicks" placeholder="Ej: 400" min="0"></div>
+        </div>
+        <div class="sep">📊 Opcional — solo si quieres ver CTR y CPM</div>
+        <div class="fi full">
+          <label>Impresiones <span class="opt">opcional</span> <span class="tip" data-t="No es necesario para el ROAS. Solo si quieres ver CTR y CPM.">?</span></label>
+          <div class="iw"><span class="ip">#</span><input type="number" id="r_imps" placeholder="Ej: 40000 — no es obligatorio" min="0"></div>
+        </div>
+      </div>
+      <button class="cbtn br" onclick="calcRoas()">⚡ CALCULAR ROAS</button>
+      <div class="rb" id="resR">
+        <div class="div"></div>
+        <div class="sp" id="rs_st"></div>
+        <div class="mr" id="rs_m"></div>
+        <div class="reco" id="rs_rc"></div>
+        <div class="rl" onclick="reset('r')">↺ Limpiar y recalcular</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL ROI -->
+  <div class="panel" id="panelO">
+    <div class="panel-inner pi-o">
+      <div class="panel-header">
+        <div class="panel-title">💰 Calcular ROI</div>
+        <button class="close-btn" onclick="closePanel('o')">✕</button>
+      </div>
+      <div class="fg">
+        <div class="fi">
+          <label>Inversión en Anuncios <span class="tip" data-t="Gasto total en Meta Ads">?</span></label>
+          <div class="iw"><span class="ip">$</span><input type="number" id="o_inv" placeholder="Ej: 500.00" step="0.01" min="0"></div>
+        </div>
+        <div class="fi">
+          <label>Ingresos Totales <span class="tip" data-t="Todo el dinero que entró gracias a los anuncios">?</span></label>
+          <div class="iw"><span class="ip">$</span><input type="number" id="o_rev" placeholder="Ej: 2000.00" step="0.01" min="0"></div>
+        </div>
+        <div class="fi">
+          <label>Costo del Producto (COGS) <span class="tip" data-t="Lo que te cuesta fabricar o conseguir lo que vendes">?</span></label>
+          <div class="iw"><span class="ip">$</span><input type="number" id="o_cogs" placeholder="Ej: 300.00" step="0.01" min="0"></div>
+        </div>
+        <div class="fi">
+          <label>Otros Costos Fijos <span class="opt">opcional</span> <span class="tip" data-t="Envíos, herramientas, empleados, etc.">?</span></label>
+          <div class="iw"><span class="ip">$</span><input type="number" id="o_ops" placeholder="Ej: 100.00" step="0.01" min="0"></div>
+        </div>
+        <div class="fi">
+          <label>Unidades Vendidas <span class="opt">opcional</span></label>
+          <div class="iw"><span class="ip">#</span><input type="number" id="o_units" placeholder="Ej: 20" min="0"></div>
+        </div>
+      </div>
+      <button class="cbtn bo" onclick="calcRoi()">⚡ CALCULAR ROI</button>
+      <div class="rb" id="resO">
+        <div class="div"></div>
+        <div class="sp" id="ro_st"></div>
+        <div class="mr" id="ro_m"></div>
+        <div class="reco" id="ro_rc"></div>
+        <div class="rl" onclick="reset('o')">↺ Limpiar y recalcular</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL PUNTO DE EQUILIBRIO -->
+  <div class="panel" id="panelP">
+    <div class="panel-inner pi-p">
+      <div class="panel-header">
+        <div class="panel-title">⚖️ Punto de Equilibrio</div>
+        <button class="close-btn" onclick="closePanel('p')">✕</button>
+      </div>
+      <div class="fg">
+        <div class="fi">
+          <label>Precio de Venta por Unidad <span class="tip" data-t="¿A cuánto vendes cada producto o servicio?">?</span></label>
+          <div class="iw"><span class="ip">$</span><input type="number" id="p_price" placeholder="Ej: 50.00" step="0.01" min="0"></div>
+        </div>
+        <div class="fi">
+          <label>Costo Variable por Unidad <span class="tip" data-t="Lo que te cuesta producir o conseguir cada unidad vendida">?</span></label>
+          <div class="iw"><span class="ip">$</span><input type="number" id="p_cvar" placeholder="Ej: 20.00" step="0.01" min="0"></div>
+        </div>
+        <div class="fi">
+          <label>Gasto Fijo en Anuncios <span class="tip" data-t="Tu inversión mensual en Meta Ads">?</span></label>
+          <div class="iw"><span class="ip">$</span><input type="number" id="p_ads" placeholder="Ej: 300.00" step="0.01" min="0"></div>
+        </div>
+        <div class="fi">
+          <label>Otros Costos Fijos <span class="opt">opcional</span> <span class="tip" data-t="Renta, sueldos fijos, herramientas, etc.">?</span></label>
+          <div class="iw"><span class="ip">$</span><input type="number" id="p_fix" placeholder="Ej: 200.00" step="0.01" min="0"></div>
+        </div>
+        <div class="fi full">
+          <label>Ventas Actuales por Período <span class="opt">opcional</span> <span class="tip" data-t="¿Cuántas unidades vendes ahora? Para ver si ya pasaste el equilibrio.">?</span></label>
+          <div class="iw"><span class="ip">#</span><input type="number" id="p_actual" placeholder="Ej: 15 — para comparar con el PE" min="0"></div>
+        </div>
+      </div>
+      <button class="cbtn bp" onclick="calcPe()">⚡ CALCULAR PUNTO DE EQUILIBRIO</button>
+      <div class="rb" id="resP">
+        <div class="div"></div>
+        <div class="sp" id="rp_st"></div>
+        <div class="mr" id="rp_m"></div>
+        <div class="pebw" id="rp_bar"></div>
+        <div class="reco" id="rp_rc"></div>
+        <div class="rl" onclick="reset('p')">↺ Limpiar y recalcular</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const IDS={r:['r_spend','r_rev','r_conv','r_clicks','r_imps'],o:['o_inv','o_rev','o_cogs','o_ops','o_units'],p:['p_price','p_cvar','p_ads','p_fix','p_actual']};
+const PANELS=['r','o','p'];
+
+function openPanel(t){
+  const panel=document.getElementById('panel'+t.toUpperCase());
+  const card=document.getElementById('sel'+t.toUpperCase());
+  const isOpen=panel.classList.contains('open');
+  PANELS.forEach(p=>{document.getElementById('panel'+p.toUpperCase()).classList.remove('open');document.getElementById('sel'+p.toUpperCase()).classList.remove('active');});
+  if(!isOpen){panel.classList.add('open');card.classList.add('active');setTimeout(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}),120);}
+}
+function closePanel(t){document.getElementById('panel'+t.toUpperCase()).classList.remove('open');document.getElementById('sel'+t.toUpperCase()).classList.remove('active');}
+function reset(t){IDS[t].forEach(id=>document.getElementById(id).value='');document.getElementById('res'+t.toUpperCase()).classList.remove('show');}
+function fv(id){return parseFloat(document.getElementById(id).value)||0;}
+function fmt(n){return n.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+function setSt(id,o){
+  const el=document.getElementById(id);
+  el.style.cssText=`background:${o.bg};border:1.5px solid ${o.bd};border-radius:14px`;
+  el.innerHTML=`<div class="si">${o.icon}</div><div><div class="st" style="color:${o.c}">${o.title}</div><div class="ss">${o.sub}</div></div>`;
+}
+function setRc(id,r){document.getElementById(id).innerHTML=`<span class="ri">${r.i}</span><span>${r.t}</span>`;}
+function mc(lb,val,sub,d,c){return `<div class="mc" style="animation-delay:${d}s"><div class="ml">${lb}</div><div class="mv" style="font-size:22px${c?';color:'+c:''}">${val}</div><div class="ms">${sub}</div></div>`;}
+
+function gauge(val,max,color){
+  const pct=Math.min(Math.max(val/max,0),1),angle=-140+pct*280;
+  function p2c(cx,cy,r,deg){const rad=(deg-90)*Math.PI/180;return{x:cx+r*Math.cos(rad),y:cy+r*Math.sin(rad)};}
+  function arc(cx,cy,r,s,e){const sp=p2c(cx,cy,r,s),ep=p2c(cx,cy,r,e),lg=e-s>180?1:0;return`M ${sp.x} ${sp.y} A ${r} ${r} 0 ${lg} 1 ${ep.x} ${ep.y}`;}
+  const n=p2c(70,70,50,angle);
+  return`<svg viewBox="0 0 140 100" width="115" overflow="visible"><path d="${arc(70,70,50,-140,140)}" fill="none" stroke="#1a1a28" stroke-width="11" stroke-linecap="round"/><path d="${arc(70,70,50,-140,-140+pct*280)}" fill="none" stroke="${color}" stroke-width="11" stroke-linecap="round"/><line x1="70" y1="70" x2="${n.x}" y2="${n.y}" stroke="${color}" stroke-width="2" stroke-linecap="round"/><circle cx="70" cy="70" r="4" fill="${color}"/></svg>`;
+}
+
+// ══ ROAS ══
+function calcRoas(){
+  const sp=fv('r_spend'),rv=fv('r_rev'),cl=fv('r_clicks'),im=fv('r_imps'),cn=fv('r_conv');
+  if(!sp||!rv){alert('⚠️ Ingresa el Gasto en Anuncios y los Ingresos.');return;}
+  const roas=rv/sp,ctr=im>0?(cl/im)*100:null,cvr=cl>0?(cn/cl)*100:null,cpa=cn>0?sp/cn:null,cpc=cl>0?sp/cl:null,cpm=im>0?(sp/im)*1000:null;
+  const rc=roas>=4?'#22c55e':roas>=2?'var(--roas)':roas>=1?'var(--yellow)':'var(--red)';
+  let st;
+  if(roas>=4)      st={icon:'🚀',title:'¡EXCELENTE!',sub:'Campaña muy rentable. Considera escalar el presupuesto.',bg:'rgba(34,197,94,0.1)',bd:'rgba(34,197,94,0.35)',c:'#22c55e'};
+  else if(roas>=2) st={icon:'✅',title:'FUNCIONANDO BIEN',sub:'Por encima del equilibrio. Sigue optimizando.',bg:'rgba(255,107,53,0.1)',bd:'rgba(255,107,53,0.35)',c:'var(--roas)'};
+  else if(roas>=1) st={icon:'⚠️',title:'ZONA DE PRECAUCIÓN',sub:'Recuperas la inversión pero el margen es justo.',bg:'rgba(245,158,11,0.1)',bd:'rgba(245,158,11,0.35)',c:'var(--yellow)'};
+  else             st={icon:'🔴',title:'CAMPAÑA EN PÉRDIDA',sub:'Estás perdiendo dinero. Revisa la estrategia urgente.',bg:'rgba(239,68,68,0.1)',bd:'rgba(239,68,68,0.3)',c:'var(--red)'};
+  setSt('rs_st',st);
+  let m=`<div class="mc big" style="animation-delay:0s"><div class="gc">${gauge(roas,6,'var(--roas)')}</div><div><div class="ml">ROAS</div><div class="mv" style="font-size:50px;color:${rc}">${roas.toFixed(2)}x</div><div class="ms">Por cada $1 invertido, recibes $${roas.toFixed(2)}</div></div></div>`;
+  m+=mc('GASTO','$'+fmt(sp),'Inversión en ads',0.05);
+  m+=mc('INGRESOS','$'+fmt(rv),'Total generado',0.1,'#22c55e');
+  m+=mc('DIFERENCIA',(rv-sp>=0?'+':'-')+'$'+fmt(Math.abs(rv-sp)),rv-sp>=0?'Ganancia bruta':'Pérdida bruta',0.15,rv-sp>=0?'#22c55e':'var(--red)');
+  if(cpa)  m+=mc('CPA','$'+cpa.toFixed(2),'Costo/conversión',0.2);
+  if(cpc)  m+=mc('CPC','$'+cpc.toFixed(2),'Costo por clic',0.25);
+  if(ctr!==null) m+=mc('CTR',ctr.toFixed(2)+'%',ctr>=1?'✓ Bueno':'↑ Mejorar',0.3,ctr>=1?'#22c55e':'var(--yellow)');
+  if(cvr!==null) m+=mc('CONV. RATE',cvr.toFixed(2)+'%','Clics → Compras',0.35,cvr>=2?'#22c55e':'var(--yellow)');
+  if(cpm!==null) m+=mc('CPM','$'+cpm.toFixed(2),'Por 1,000 impresiones',0.4);
+  document.getElementById('rs_m').innerHTML=m;
+  let reco;
+  if(roas>=4) reco={i:'📈',t:`ROAS <strong>${roas.toFixed(2)}x</strong>: excelente. Aumenta el presupuesto 20–30% gradualmente. Duplica los conjuntos ganadores y prueba audiencias Lookalike.`};
+  else if(roas>=2) reco={i:'⚡',t:`ROAS <strong>${roas.toFixed(2)}x</strong>: bueno. Prueba nuevos creativos (Reels/videos), ajusta el horario de publicación y elimina audiencias de bajo rendimiento.`};
+  else if(roas>=1) reco={i:'🎯',t:`ROAS <strong>${roas.toFixed(2)}x</strong>: zona de precaución. Revisa tu landing page, prueba nuevos formatos y segmenta mejor tu audiencia. El problema suele ser el creativo o la oferta.`};
+  else reco={i:'🛑',t:`ROAS <strong>${roas.toFixed(2)}x</strong>: pérdida activa. Pausa los anuncios. Valida si el precio de venta cubre el costo de adquisición y rediseña tu embudo de ventas.`};
+  setRc('rs_rc',reco);
+  document.getElementById('resR').classList.add('show');
+}
+
+// ══ ROI ══
+function calcRoi(){
+  const inv=fv('o_inv'),rv=fv('o_rev'),cogs=fv('o_cogs'),ops=fv('o_ops'),units=fv('o_units');
+  if(!inv||!rv){alert('⚠️ Ingresa la Inversión en Anuncios y los Ingresos.');return;}
+  const tc=inv+cogs+ops,profit=rv-tc,roi=(profit/tc)*100,margin=(profit/rv)*100;
+  const cpu=units>0?tc/units:null,rpu=units>0?rv/units:null;
+  const rc=roi>=50?'#22c55e':roi>=20?'var(--roi)':roi>=0?'var(--yellow)':'var(--red)';
+  let st;
+  if(roi>=100)     st={icon:'🏆',title:'ROI EXTRAORDINARIO',sub:'Más del 100% de retorno. Negocio muy sano.',bg:'rgba(34,197,94,0.12)',bd:'rgba(34,197,94,0.35)',c:'#22c55e'};
+  else if(roi>=50) st={icon:'🚀',title:'ROI MUY BUENO',sub:'50%+ de retorno. Negocio rentable y escalable.',bg:'rgba(0,212,170,0.1)',bd:'rgba(0,212,170,0.35)',c:'var(--roi)'};
+  else if(roi>=20) st={icon:'✅',title:'ROI POSITIVO',sub:'Rentable con espacio para mejorar márgenes.',bg:'rgba(0,212,170,0.08)',bd:'rgba(0,212,170,0.2)',c:'var(--roi)'};
+  else if(roi>=0)  st={icon:'⚠️',title:'ROI BAJO',sub:'Ganancia mínima. Reduce costos u optimiza precios.',bg:'rgba(245,158,11,0.1)',bd:'rgba(245,158,11,0.35)',c:'var(--yellow)'};
+  else             st={icon:'🔴',title:'ROI NEGATIVO',sub:'Pérdida de dinero. Requiere acción inmediata.',bg:'rgba(239,68,68,0.1)',bd:'rgba(239,68,68,0.3)',c:'var(--red)'};
+  setSt('ro_st',st);
+  let m=`<div class="mc big" style="animation-delay:0s"><div class="gc">${gauge(Math.max(roi,0)/100*4,4,'var(--roi)')}</div><div><div class="ml">ROI</div><div class="mv" style="font-size:50px;color:${rc}">${roi.toFixed(1)}%</div><div class="ms">${profit>=0?'Ganancia':'Pérdida'} neta: <strong>${profit>=0?'+':'-'}$${fmt(Math.abs(profit))}</strong></div></div></div>`;
+  m+=mc('COSTO TOTAL','$'+fmt(tc),'Todos los gastos',0.05);
+  m+=mc('INGRESOS','$'+fmt(rv),'Total recibido',0.1,'#22c55e');
+  m+=mc('GANANCIA NETA',(profit>=0?'+':'-')+'$'+fmt(Math.abs(profit)),'Después de todo',0.15,profit>=0?'#22c55e':'var(--red)');
+  m+=mc('MARGEN',margin.toFixed(1)+'%','Margen de ganancia',0.2,margin>=20?'#22c55e':margin>=10?'var(--yellow)':'var(--red)');
+  m+=mc('P. EQUILIBRIO','$'+fmt(tc),'Mínimo para no perder',0.25,'var(--roi)');
+  if(cpu) m+=mc('COSTO/UNIDAD','$'+cpu.toFixed(2),'Costo por venta',0.3);
+  if(rpu) m+=mc('INGRESO/UNIDAD','$'+rpu.toFixed(2),'Promedio por venta',0.35,'#22c55e');
+  document.getElementById('ro_m').innerHTML=m;
+  let reco;
+  if(roi>=100) reco={i:'🏆',t:`ROI <strong>${roi.toFixed(1)}%</strong>: excepcional. Reinvierte ganancias para escalar. Amplía tu catálogo o abre nuevos canales.`};
+  else if(roi>=50) reco={i:'📈',t:`ROI <strong>${roi.toFixed(1)}%</strong>: muy sólido. Negocia para reducir COGS y automatiza para bajar costos y subir el margen.`};
+  else if(roi>=20) reco={i:'⚡',t:`ROI <strong>${roi.toFixed(1)}%</strong>: positivo. Prueba subir el precio 5–15%, reduce gastos operativos y mejora tu tasa de conversión.`};
+  else if(roi>=0)  reco={i:'⚠️',t:`ROI <strong>${roi.toFixed(1)}%</strong>: bajo. Revisa tus costos de adquisición, sube el precio si es posible y elimina gastos innecesarios.`};
+  else             reco={i:'🛑',t:`ROI negativo <strong>${roi.toFixed(1)}%</strong>: el negocio pierde dinero. Verifica que el precio de venta cubra todos los costos. Pausa ads hasta reestructurar.`};
+  setRc('ro_rc',reco);
+  document.getElementById('resO').classList.add('show');
+}
+
+// ══ PUNTO DE EQUILIBRIO ══
+function calcPe(){
+  const price=fv('p_price'),cvar=fv('p_cvar'),ads=fv('p_ads'),fix=fv('p_fix'),actual=fv('p_actual');
+  if(!price||!ads){alert('⚠️ Ingresa el Precio de Venta y el Gasto en Anuncios.');return;}
+  if(cvar>=price){alert('⚠️ El costo variable no puede ser mayor o igual al precio de venta.');return;}
+  const tf=ads+fix,mu=price-cvar,pe=Math.ceil(tf/mu),ipe=pe*price,mc_pct=(mu/price)*100;
+  let st,diff=null;
+  if(actual>0){
+    diff=actual-pe;
+    if(diff>0)      st={icon:'✅',title:'SOBRE EL EQUILIBRIO',sub:`Vendes ${diff} unidad${diff!==1?'es':''} más de las necesarias. ¡Estás en zona de ganancia!`,bg:'rgba(34,197,94,0.1)',bd:'rgba(34,197,94,0.35)',c:'#22c55e'};
+    else if(diff===0) st={icon:'⚖️',title:'EXACTAMENTE EN EQUILIBRIO',sub:'Cero ganancia, cero pérdida. Necesitas vender más para ser rentable.',bg:'rgba(245,158,11,0.1)',bd:'rgba(245,158,11,0.35)',c:'var(--yellow)'};
+    else              st={icon:'⚠️',title:'BAJO EL EQUILIBRIO',sub:`Te faltan ${Math.abs(diff)} unidad${Math.abs(diff)!==1?'es':''} para alcanzar el punto de equilibrio.`,bg:'rgba(239,68,68,0.1)',bd:'rgba(239,68,68,0.3)',c:'var(--red)'};
+  } else {
+    st={icon:'⚖️',title:'PUNTO DE EQUILIBRIO CALCULADO',sub:`Necesitas vender ${pe} unidades para cubrir todos tus costos.`,bg:'rgba(167,139,250,0.1)',bd:'rgba(167,139,250,0.35)',c:'var(--pe)'};
+  }
+  setSt('rp_st',st);
+
+  let m=`<div class="mc big" style="animation-delay:0s;border-color:rgba(167,139,250,0.25)"><div><div class="ml">UNIDADES MÍNIMAS PARA NO PERDER</div><div class="mv" style="font-size:52px;color:var(--pe)">${pe}</div><div class="ms">unidades por período</div></div><div style="text-align:left"><div style="font-size:11px;color:var(--muted);margin-bottom:6px">= ingresos mínimos de</div><div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:#22c55e">$${fmt(ipe)}</div><div style="font-size:11px;color:var(--muted);margin-top:4px">para cubrir $${fmt(tf)} en costos fijos</div></div></div>`;
+  m+=mc('COSTOS FIJOS TOTALES','$'+fmt(tf),'Ads + otros fijos',0.05);
+  m+=mc('MARGEN POR UNIDAD','$'+fmt(mu),'Precio − Costo var.',0.1,'#22c55e');
+  m+=mc('MARGEN CONTRIB.',mc_pct.toFixed(1)+'%','Del precio de venta',0.15,'var(--pe)');
+  if(actual>0){
+    m+=mc('VENTAS ACTUALES',actual+' uds',actual>=pe?'✓ Superaste el PE':'↑ Bajo el PE',0.2,actual>=pe?'#22c55e':'var(--red)');
+    if(diff>0) m+=mc('GANANCIA ESTIMADA','$'+fmt(diff*mu),'Con ventas actuales',0.25,'#22c55e');
+    if(diff<0) m+=mc('FALTAN',Math.abs(diff)+' uds','Para llegar al PE',0.3,'var(--yellow)');
+  }
+  document.getElementById('rp_m').innerHTML=m;
+
+  // BAR VISUAL
+  const maxB=actual>0?Math.max(actual,pe)*1.35:pe*1.6;
+  const pePct=(pe/maxB)*100;
+  const actPct=actual>0?(actual/maxB)*100:null;
+  document.getElementById('rp_bar').innerHTML=`
+    <div class="pebt">📊 VISUALIZACIÓN DEL PUNTO DE EQUILIBRIO</div>
+    <div style="margin-bottom:4px">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-family:'Syne Mono',monospace;margin-bottom:8px">
+        <span>0</span><span style="color:var(--pe)">PE: ${pe} uds</span>${actual>0?`<span style="color:${actual>=pe?'#22c55e':'var(--red)'}">Actual: ${actual} uds</span>`:''}
+      </div>
+      <div style="background:#0d0d16;border-radius:8px;height:22px;position:relative;">
+        <div style="position:absolute;left:0;top:0;width:${pePct}%;height:100%;background:linear-gradient(90deg,rgba(239,68,68,0.2),rgba(245,158,11,0.2));border-radius:8px 0 0 8px;"></div>
+        <div style="position:absolute;left:${pePct}%;top:0;width:${100-pePct}%;height:100%;background:rgba(34,197,94,0.15);border-radius:0 8px 8px 0;"></div>
+        <div style="position:absolute;left:${pePct}%;top:-8px;width:2px;height:38px;background:var(--pe);opacity:0.9;"></div>
+        ${actual>0?`<div style="position:absolute;left:${actPct}%;top:-8px;width:2px;height:38px;background:${actual>=pe?'#22c55e':'var(--red)'};opacity:0.9;"></div>`:''}
+      </div>
+      <div style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap;">
+        <span style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:rgba(239,68,68,0.4);display:inline-block"></span>Zona de pérdida</span>
+        <span style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:rgba(34,197,94,0.4);display:inline-block"></span>Zona de ganancia</span>
+        <span style="font-size:11px;color:var(--pe);display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:var(--pe);display:inline-block"></span>PE = ${pe} uds</span>
+        ${actual>0?`<span style="font-size:11px;color:${actual>=pe?'#22c55e':'var(--red)'};display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:${actual>=pe?'#22c55e':'var(--red)'};display:inline-block"></span>Actual = ${actual} uds</span>`:''}
+      </div>
+    </div>`;
+
+  let reco;
+  if(actual>0&&diff>0) reco={i:'💡',t:`Estás ${diff} unidad${diff!==1?'es':''} sobre el equilibrio. Cada unidad adicional te genera <strong>$${fmt(mu)}</strong> de ganancia pura. Aumenta el presupuesto de ads o sube el precio para maximizar.`};
+  else if(actual>0&&diff<0){const falt=Math.abs(diff);reco={i:'🎯',t:`Te faltan <strong>${falt} unidades</strong> para el equilibrio. Opciones: reduce el costo variable negociando proveedores, sube el precio de venta o aumenta el presupuesto de anuncios.`};}
+  else reco={i:'📋',t:`Necesitas vender <strong>${pe} unidades</strong> a $${fmt(price)} c/u (= $${fmt(ipe)} en ingresos) para cubrir todos tus costos. Ingresa tus ventas actuales para ver si ya lo alcanzaste.`};
+  setRc('rp_rc',reco);
+  document.getElementById('resP').classList.add('show');
+}
+</script>
+</body>
+</html>
